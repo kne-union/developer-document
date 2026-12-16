@@ -1,8 +1,4 @@
-const fp = require('fastify-plugin');
-const { McpServer } = require('@modelcontextprotocol/server');
-const { NodeStreamableHTTPServerTransport } = require('@modelcontextprotocol/node');
 const z = require('zod/v4');
-const { createDevTokenAuthenticate } = require('../utils/dev-token');
 const registerAppManagerTools = require('./app-manager-tools');
 const registerBlogTools = require('./blog-tools');
 const { registerFlowTools } = require('./flow-tools');
@@ -11,7 +7,7 @@ const { registerFlowReleaseTools } = require('./flow-release-tools');
 const { registerSkillTools } = require('./skill-tools');
 const { registerFileTools } = require('./file-tools');
 
-const registerTools = (mcpServer, { services, userId }) => {
+const registerDocumentTools = (mcpServer, { services, userId }) => {
   mcpServer.registerTool(
     'check_worklog_exists',
     {
@@ -248,64 +244,37 @@ const registerTools = (mcpServer, { services, userId }) => {
   );
 };
 
-module.exports = fp(async (fastify, options) => {
-  const { services } = fastify[options.name];
-  const authenticateDevToken = createDevTokenAuthenticate(fastify);
-  const mcpPath = `${options.prefix}/mcp`;
+/**
+ * 交给 @kne/fastify-mcp 的 registerExtraTools：在库内三工具之外注册本仓业务工具。
+ * MCP Key 无 OIDC scope，流程读写默认全开；放行管理仍按超管判定。
+ */
+const registerExtraTools = async (mcpServer, { fastify, ctx }) => {
+  const userId = ctx?.userInfo?.id;
+  if (userId == null || userId === '') {
+    throw new Error('MCP registerExtraTools: missing userInfo.id');
+  }
+  const services = fastify.project.services;
+  const isSuperAdmin = await fastify.account.services.admin.checkIsSuperAdmin({ id: userId }).catch(() => false);
 
-  const authHook = async request => {
-    await authenticateDevToken(request);
-    request.raw.authInfo = { userId: request.userInfo.id, user: request.userInfo };
-  };
+  registerDocumentTools(mcpServer, { services, userId });
+  registerFileTools(mcpServer, { fastify, userId, isAdmin: isSuperAdmin });
+  registerSkillTools(mcpServer, { services, userId });
 
-  fastify.route({
-    method: ['GET', 'POST', 'DELETE'],
-    url: mcpPath,
-    onRequest: [authHook],
-    handler: async (request, reply) => {
-      if (request.method !== 'POST') {
-        reply.code(405).send({ error: 'Method Not Allowed' });
-        return;
-      }
+  const flowScope = ['flow:read', 'flow:write'];
+  const isReleaseAdmin = isSuperAdmin;
+  registerFlowTools(mcpServer, { services, userId, scope: flowScope, isAdmin: isSuperAdmin });
+  registerFlowClaimTools(mcpServer, { services, userId, isAdmin: isSuperAdmin });
+  registerFlowReleaseTools(mcpServer, { services, userId, isReleaseAdmin });
 
-      const userId = request.userInfo.id;
-      const tokenScope = Array.isArray(request.user?.scope) ? request.user.scope.filter(item => typeof item === 'string') : [];
-      const isSuperAdmin = await fastify.account.services.admin.checkIsSuperAdmin({ id: userId }).catch(() => false);
-      const mcpServer = new McpServer({ name: 'developer-document', version: '1.0.0' });
-      registerTools(mcpServer, { services, userId });
-      // 交付物文件通道：二进制不进 MCP 请求体，鉴权复用 dev token，文件由服务端写入 fileManager
-      registerFileTools(mcpServer, { fastify, userId, isAdmin: isSuperAdmin });
-      // 技能/规则与 experience/worklog 一样，对所有 dev token 开放检索与维护
-      registerSkillTools(mcpServer, { services, userId });
-      // 读写工具对所有 dev token 开放；若令牌显式声明 flow:* scope 则按声明收敛。
-      // 放行组必须对所有 dev token 开放：AI 要能自主跑完全流程，人工只保留事后撤回 / 打回。
-      // 超管 / flow:release 令牌仅作为 isReleaseAdmin 标记保留（用于后台差异化授权），不再作为注册门槛。
-      const declaredFlowScope = tokenScope.filter(item => item.startsWith('flow:'));
-      const flowScope = declaredFlowScope.length ? declaredFlowScope : ['flow:read', 'flow:write'];
-      const isReleaseAdmin = isSuperAdmin || tokenScope.includes('flow:release');
-      registerFlowTools(mcpServer, { services, userId, scope: flowScope, isAdmin: isSuperAdmin });
-      registerFlowClaimTools(mcpServer, { services, userId, isAdmin: isSuperAdmin });
-      registerFlowReleaseTools(mcpServer, { services, userId, isReleaseAdmin });
-      if (fastify.appManager && fastify.appOidc) {
-        registerAppManagerTools.registerAppApiTools(mcpServer, { fastify, userId });
-      }
-      if (isSuperAdmin) {
-        registerBlogTools(mcpServer, { fastify, services, userId });
-        if (fastify.appManager) {
-          registerAppManagerTools(mcpServer, { fastify });
-        }
-      }
-
-      const transport = new NodeStreamableHTTPServerTransport({ sessionIdGenerator: undefined });
-      await mcpServer.connect(transport);
-
-      reply.raw.on('close', () => {
-        transport.close();
-        mcpServer.close();
-      });
-
-      reply.hijack();
-      await transport.handleRequest(request.raw, reply.raw, request.body);
+  if (fastify.appManager && fastify.appOidc) {
+    registerAppManagerTools.registerAppApiTools(mcpServer, { fastify, userId });
+  }
+  if (isSuperAdmin) {
+    registerBlogTools(mcpServer, { fastify, services, userId });
+    if (fastify.appManager) {
+      registerAppManagerTools(mcpServer, { fastify });
     }
-  });
-});
+  }
+};
+
+module.exports = { registerExtraTools, registerDocumentTools };

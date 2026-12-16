@@ -14,8 +14,11 @@ export const MCP_TARGETS = [
   { value: 'workbuddy', labelKey: 'adminDevManagement.install.mcpTarget.workbuddy', hintKey: 'adminDevManagement.install.mcpTargetHint.workbuddy', transportType: 'http' }
 ];
 
-// 与 server/libs/mcp 实际注册保持一致（流程管理六组按 scope 分流注册，硬删 flow_delete 永远不注册）
+// 库内三工具 + registerExtraTools 业务工具（硬删 flow_delete 永远不注册）
 export const USER_MCP_TOOLS = [
+  'describe_capabilities',
+  'search_apis',
+  'call_api',
   'list_running_apps',
   'get_app_open_api',
   'call_app_api',
@@ -118,14 +121,27 @@ export const useMcpInstall = ({ ajax, apis }) => {
   const token = devToken?.token || '';
   const currentTarget = MCP_TARGETS.find(item => item.value === mcpTarget) || MCP_TARGETS[0];
 
+  // 签发 @kne/fastify-mcp Bearer（keyId.secret）；同一凭证可用于 MCP 与 kne-document REST 同步
   const issueDevToken = async () => {
     setIssuing(true);
     try {
-      const { data: resData } = await ajax(Object.assign({}, apis.devToken.issue));
-      if (resData.code !== 0) {
+      const { data: resData } = await ajax(
+        Object.assign({}, apis.mcpKeys.create, {
+          data: { name: `install-${currentTarget.value}` }
+        })
+      );
+      // mcp-keys 可能经 response-data-format 包装，也可能直接返回实体
+      const payload = resData?.code === 0 ? resData.data : resData;
+      if (!payload?.id || !payload?.secret) {
+        message.error(formatMessage({ id: 'adminDevManagement.install.issueTokenFailed' }));
         return;
       }
-      setDevToken(resData.data);
+      setDevToken({
+        token: `${payload.id}.${payload.secret}`,
+        id: payload.id,
+        name: payload.name,
+        createdAt: payload.createdAt
+      });
       message.success(formatMessage({ id: 'adminDevManagement.install.issueTokenSuccess' }));
     } catch (error) {
       message.error(formatMessage({ id: 'adminDevManagement.install.issueTokenFailed' }));
@@ -230,7 +246,7 @@ export const McpInstallContent = ({ install, description, tools }) => {
         <Button type={devToken ? 'default' : 'primary'} loading={issuing} onClick={issueDevToken}>
           {formatMessage({ id: devToken ? 'adminDevManagement.install.reissueToken' : 'adminDevManagement.install.issueToken' })}
         </Button>
-        {devToken && <Text type="secondary">{formatMessage({ id: 'adminDevManagement.install.tokenExpiresAt' }, { time: new Date(devToken.expiresAt).toLocaleString() })}</Text>}
+        {devToken?.expiresAt && <Text type="secondary">{formatMessage({ id: 'adminDevManagement.install.tokenExpiresAt' }, { time: new Date(devToken.expiresAt).toLocaleString() })}</Text>}
       </Space>
       <McpTargetSelect install={install} />
       <InstallParamTable install={install} />
