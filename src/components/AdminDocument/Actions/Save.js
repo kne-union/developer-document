@@ -21,7 +21,7 @@ const Save = createWithRemoteLoader({
           formModal({
             title: formatMessage({ id: 'adminDocument.save.modalTitle' }),
             formProps: {
-              data: Object.assign({}, data),
+              data: Object.assign({}, data.draft || data),
               onSubmit: async formData => {
                 const { data: resData } = await ajax(
                   Object.assign({}, apis.document.update, {

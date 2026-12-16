@@ -90,14 +90,31 @@ module.exports = fp(async (fastify, options) => {
         query: {
           type: 'object',
           properties: {
-            id: { type: 'string' }
+            id: { type: 'string' },
+            version: { type: 'number' },
+            includeDraft: { type: 'boolean' }
           },
           required: ['id']
         }
       }
     },
     async request => {
-      return services.document.detail(request.query);
+      const includeDraft = request.query.includeDraft === true || request.query.includeDraft === 'true';
+      let isAdmin = false;
+      if (includeDraft) {
+        try {
+          await authenticate.user(request);
+          await authenticate.admin(request);
+          isAdmin = true;
+        } catch {
+          isAdmin = false;
+        }
+      }
+      return services.document.detail({
+        ...request.query,
+        includeDraft,
+        isAdmin
+      });
     }
   );
 
@@ -117,7 +134,10 @@ module.exports = fp(async (fastify, options) => {
             group: { type: 'string' },
             perPage: { type: 'number', default: 20 },
             currentPage: { type: 'number', default: 1 },
-            createdUserId: { type: 'string' }
+            createdUserId: { type: 'string' },
+            createdAtStart: { type: 'string' },
+            createdAtEnd: { type: 'string' },
+            reader: { type: 'boolean' }
           }
         }
       }
@@ -204,6 +224,7 @@ module.exports = fp(async (fastify, options) => {
           type: 'object',
           properties: {
             keyword: { type: 'string' },
+            group: { type: 'string' },
             groups: { type: 'array', items: { type: 'string' } },
             perPage: { type: 'number', default: 20 },
             currentPage: { type: 'number', default: 1 }

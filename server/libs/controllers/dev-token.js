@@ -1,6 +1,9 @@
 const fp = require('fastify-plugin');
-const { GRANT_TYPE, ACCESS_TOKEN_TYPE } = require('@kne/fastify-oidc/libs/idp/grants/token-exchange');
 const { extractToken } = require('../utils/dev-token');
+
+// RFC 8693。@kne/fastify-oidc 不再导出内部 grants 路径，常量与包内实现保持一致。
+const GRANT_TYPE = 'urn:ietf:params:oauth:grant-type:token-exchange';
+const ACCESS_TOKEN_TYPE = 'urn:ietf:params:oauth:token-type:access_token';
 
 module.exports = fp(async (fastify, options) => {
   const { authenticate } = fastify.account;

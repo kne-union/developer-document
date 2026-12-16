@@ -70,7 +70,7 @@ const globalInit = async () => {
   const componentsCoreRemote = {
     ...registry,
     remote: 'components-core',
-    defaultVersion: '0.7.6'
+    defaultVersion: '0.7.17'
   };
   remoteLoaderPreset({
     remotes: {
@@ -79,29 +79,27 @@ const globalInit = async () => {
       'components-iconfont': {
         ...registry,
         remote: 'components-iconfont',
-        defaultVersion: '0.3.0'
+        defaultVersion: '0.3.3'
       },
       'components-file-manager': {
         ...registry,
         remote: 'components-file-manager',
-        defaultVersion: '0.1.13'
+        defaultVersion: '0.1.16'
       },
       'components-admin': {
         ...registry,
         remote: 'components-admin',
-        // npm 最新 1.1.148，CDN remoteEntry 已 200（此前 404，曾暂用 1.1.146）
-        defaultVersion: '1.1.148'
+        defaultVersion: '1.1.175'
       },
       'components-thirdparty': {
         ...registry,
         remote: 'components-thirdparty',
-        defaultVersion: '0.1.61'
+        defaultVersion: '0.1.80'
       },
       'components-app-manager': {
         ...registry,
         remote: 'components-app-manager',
-        // 已发布 0.1.2：React 19.3.1 / antd 6.7.0，CDN 共享 react/compiler-runtime@19.3.1
-        defaultVersion: '0.1.2'
+        defaultVersion: '0.1.12'
       },
       'developer-document':
         process.env.NODE_ENV === 'development'
@@ -205,7 +203,7 @@ const globalInit = async () => {
   })();
   const getAccountApis = await safeLoadApis('components-admin:Apis@getApis');
 
-  const enums = Object.assign({}, await safeLoadApis('components-admin:Task@enums'), {
+  const enums = Object.assign({}, await safeLoadApis('components-admin:Task@enums'), await safeLoadApis('components-admin:MessageManger@enums'), {
     taskType: () => [
       { value: 'blogSearch', description: '知乎文章线索拉取', type: 'info' },
       { value: 'npmPackageSync', description: 'NPM 包同步', type: 'info' },

@@ -13,12 +13,54 @@ const extractToken = request => {
   return request.headers['x-user-token'] || null;
 };
 
+const tryAuthenticateMcpKey = async (fastify, request, token) => {
+  if (!fastify.mcp?.services?.key?.verifyBearer || !token) {
+    return false;
+  }
+  // MCP Key 形如 keyId.secret（secret 为 hex）；OIDC JWT 不含此类结构
+  if (!/^[^.]+?\.[0-9a-fA-F]+$/.test(token)) {
+    return false;
+  }
+  try {
+    const authorization = `Bearer ${token}`;
+    const { key } = await fastify.mcp.services.key.verifyBearer(authorization);
+    const userInfo = await fastify.account.services.user.getUser({ id: key.subjectId });
+    if (!userInfo || !(userInfo.status === 0 || userInfo.status === 1)) {
+      throw unauthorized('账号不可用');
+    }
+    request.user = {
+      userId: String(key.subjectId),
+      clientId: null,
+      scope: [],
+      actor: null,
+      isClient: false,
+      legacy: false,
+      expiresAt: null,
+      mcpKeyId: key.id
+    };
+    request.authenticatePayload = { id: request.user.userId };
+    request.userInfo = userInfo;
+    request.mcpKey = key;
+    return true;
+  } catch (e) {
+    if (e?.statusCode === 401) {
+      throw e;
+    }
+    // verifyBearer 失败时继续尝试 OIDC / 常规用户鉴权
+    return false;
+  }
+};
+
 /**
- * 开发者长期令牌（aud 为开发者令牌资源）鉴权，其它令牌回退到常规用户鉴权。
- * 仅用于 MCP、kne-document 同步等需要长期凭证的接口。
+ * 开发者长期凭证鉴权：优先 MCP Key（与 @kne/fastify-mcp Bearer 同格式），
+ * 再尝试 OIDC 开发者令牌（aud 为开发者令牌资源），最后回退常规用户鉴权。
+ * 用于 kne-document 同步等需要长期凭证的接口；MCP 协议进门由 fastify-mcp 库内验签。
  */
 const createDevTokenAuthenticate = fastify => async request => {
   const token = extractToken(request);
+  if (token && (await tryAuthenticateMcpKey(fastify, request, token))) {
+    return;
+  }
   if (token) {
     let payload = null;
     try {

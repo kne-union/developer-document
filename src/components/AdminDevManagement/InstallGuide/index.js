@@ -1,23 +1,21 @@
-import { useState } from 'react';
-import { Alert, Button, Card, Modal, Space, Steps, Tag, Typography } from 'antd';
+import { Alert, Card, Space, Steps, Tag, Typography } from 'antd';
 import { LinkOutlined, ApiOutlined, RocketOutlined, InfoCircleOutlined, CodeOutlined } from '@ant-design/icons';
 import { createWithRemoteLoader } from '@kne/remote-loader';
 import { Link } from 'react-router-dom';
 import withLocale from '@root/withLocale';
 import { useIntl } from '@kne/react-intl';
-import { CopySection, InstallParamTable, McpInstallContent, McpTargetHint, McpTargetSelect, useMcpInstall } from '@components/Shared/McpInstall';
+import { CopySection, InstallParamTable, McpTargetHint, McpTargetSelect, useMcpInstall } from '@components/Shared/McpInstall';
 import styles from './style.module.scss';
 
 const { Paragraph, Text } = Typography;
 
 const InstallGuide = createWithRemoteLoader({
-  modules: ['components-core:Layout@Page', 'components-core:InfoPage', 'components-core:Global@usePreset']
+  modules: ['components-core:Layout@Page', 'components-core:InfoPage', 'components-core:Global@usePreset', 'components-admin:Admin@McpInstall']
 })(
   withLocale(({ remoteModules, menu, baseUrl }) => {
-    const [Page, InfoPage, usePreset] = remoteModules;
+    const [Page, InfoPage, usePreset, McpInstall] = remoteModules;
     const { ajax, apis } = usePreset();
     const { formatMessage } = useIntl();
-    const [tokenModalOpen, setTokenModalOpen] = useState(false);
     const install = useMcpInstall({ ajax, apis });
     const { syncUrl, installParams, copyText } = install;
     const copyLabel = formatMessage({ id: 'adminDevManagement.install.copy' });
@@ -106,9 +104,9 @@ const InstallGuide = createWithRemoteLoader({
           </Card>
 
           <div className={styles.actionBar}>
-            <Button type="primary" icon={<InfoCircleOutlined />} onClick={() => setTokenModalOpen(true)}>
+            <McpInstall type="primary" icon={<InfoCircleOutlined />} serverName="developer-document">
               {formatMessage({ id: 'adminDevManagement.install.getInstallInfo' })}
-            </Button>
+            </McpInstall>
           </div>
 
           <div className={styles.infoSections}>
@@ -116,7 +114,7 @@ const InstallGuide = createWithRemoteLoader({
               <InfoPage.Part title={formatMessage({ id: 'adminDevManagement.install.step1Title' })}>
                 <Paragraph type="secondary">{formatMessage({ id: 'adminDevManagement.install.step1Detail' })}</Paragraph>
                 <Paragraph>
-                  <Text code>POST {syncUrl}/dev-token/issue</Text>
+                  <Text code>POST {syncUrl}/admin/mcp/mcp-keys</Text>
                 </Paragraph>
                 <Paragraph type="secondary" style={{ marginTop: 12 }}>
                   {formatMessage({ id: 'adminDevManagement.install.step1TokenHint' })}
@@ -170,10 +168,6 @@ const InstallGuide = createWithRemoteLoader({
               </InfoPage.Part>
             </InfoPage>
           </div>
-
-          <Modal title={formatMessage({ id: 'adminDevManagement.install.installInfoTitle' })} open={tokenModalOpen} onCancel={() => setTokenModalOpen(false)} footer={null} width={760} destroyOnClose>
-            <McpInstallContent install={install} />
-          </Modal>
         </div>
       </Page>
     );

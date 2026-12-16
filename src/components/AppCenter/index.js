@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { createWithRemoteLoader } from '@kne/remote-loader';
 import Fetch from '@kne/react-fetch';
 import classnames from 'classnames';
-import { Button, Empty, Input, Spin, Typography } from 'antd';
+import { Empty, Input, Spin, Typography } from 'antd';
 import { ApiOutlined, AppstoreOutlined, SearchOutlined } from '@ant-design/icons';
 import { useIsMobile } from '@kne/responsive-utils';
 import withLocale from '@root/withLocale';
@@ -10,7 +10,6 @@ import { useIntl } from '@kne/react-intl';
 import { hasUserToken } from '@components/Shared/auth';
 import DefaultAppIcon from '@components/Shared/DefaultAppIcon';
 import { useOpenApp } from '@components/Shared/AppEntry';
-import { McpInstallModal, USER_MCP_TOOLS } from '@components/Shared/McpInstall';
 import pwaDocument from '@kne/pwa-document';
 import style from './style.module.scss';
 
@@ -106,17 +105,16 @@ const AppPanel = ({ list, groups, keyword, Image }) => {
 };
 
 const AppCenter = createWithRemoteLoader({
-  modules: ['components-core:Global@usePreset', 'components-core:Layout@Page', 'components-core:Image']
+  modules: ['components-core:Global@usePreset', 'components-core:Layout@Page', 'components-core:Image', 'components-admin:Admin@McpInstall']
 })(
   withLocale(({ remoteModules, tenantAppCodes }) => {
     // 租户端按租户已开通的应用展示；普通用户端只展示公开应用
     const isTenant = Array.isArray(tenantAppCodes);
-    const [usePreset, Page, Image] = remoteModules;
+    const [usePreset, Page, Image, McpInstall] = remoteModules;
     const { apis } = usePreset();
     const { formatMessage, locale } = useIntl();
     const isLoggedIn = useMemo(() => hasUserToken(), []);
     const [keyword, setKeyword] = useState('');
-    const [mcpOpen, setMcpOpen] = useState(false);
     const loadingView = (
       <div className={style['loading']}>
         <Spin />
@@ -163,15 +161,14 @@ const AppCenter = createWithRemoteLoader({
                   <Input allowClear size="large" prefix={<SearchOutlined />} placeholder={formatMessage({ id: 'appCenter.searchPlaceholder' })} value={keyword} onChange={e => setKeyword(e.target.value)} />
                 </div>
                 {isLoggedIn && (
-                  <Button size="large" shape="round" icon={<ApiOutlined />} onClick={() => setMcpOpen(true)}>
+                  <McpInstall size="large" shape="round" icon={<ApiOutlined />} selectUser={false} serverName="developer-document" createApi={apis.mcpKeys.create}>
                     {formatMessage({ id: 'appCenter.installMcp' })}
-                  </Button>
+                  </McpInstall>
                 )}
               </div>
             </div>
           </section>
         )}
-        <McpInstallModal open={mcpOpen} onCancel={() => setMcpOpen(false)} description={formatMessage({ id: 'appCenter.installMcpDesc' })} tools={USER_MCP_TOOLS} />
         <section className={style['panel']}>
           <Fetch
             {...apis.appManager.group.groupList}

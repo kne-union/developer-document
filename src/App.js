@@ -1,6 +1,6 @@
 import RemoteLoader, { createWithRemoteLoader } from '@kne/remote-loader';
 import AppChildrenRouter from '@kne/app-children-router';
-import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useEffect, useRef } from 'react';
 import loadable from '@loadable/component';
 import { Spin } from 'antd';
@@ -22,104 +22,86 @@ const TenantPortal = loadable(() => import('@components/TenantPortal'), { fallba
 // 免登录一次性确认短链页：放在认证布局之外，token 验签即身份
 const FlowConfirmPage = loadable(() => import('@components/FlowConfirmPage'), { fallback: pageLoading });
 
-const AdminApp = ({ AfterAdminUserLoginLayout, baseUrl, formatMessage, appManagerEnabled }) => {
+const PlatformRedirect = ({ base, segment }) => {
+  const { pathname, search, hash } = useLocation();
+  const marker = `${base}/${segment}`;
+  const rest = pathname.startsWith(marker) ? pathname.slice(marker.length) : '';
+  return <Navigate to={`${base}/platform/${segment}${rest}${search}${hash}`} replace />;
+};
+
+const AdminApp = ({ AdminLayout, baseUrl, formatMessage }) => {
+  const adminBaseUrl = `${baseUrl}/admin`;
   return (
-    <Routes>
-      <Route
-        element={
-          <AfterAdminUserLoginLayout
-            navigation={{
-              base: `${baseUrl}/admin`,
-              showIndex: false,
-              defaultTitle: 'Developer Document',
-              rightOptions: <RightOptions />,
-              list: [
-                {
-                  key: 'npm-package',
-                  title: formatMessage({ id: 'app.adminNav.npmPackage' }),
-                  path: '/admin/npm-package'
-                },
-                {
-                  key: 'remote-component',
-                  title: formatMessage({ id: 'app.adminNav.remoteComponent' }),
-                  path: '/admin/remote-component'
-                },
-                {
-                  key: 'blog',
-                  title: formatMessage({ id: 'app.adminNav.blog' }),
-                  path: '/admin/blog'
-                },
-                {
-                  key: 'document',
-                  title: formatMessage({ id: 'app.adminNav.document' }),
-                  path: '/admin/document'
-                },
-                {
-                  key: 'dev-management',
-                  title: formatMessage({ id: 'app.adminNav.devManagement' }),
-                  path: '/admin/dev-management'
-                },
-                appManagerEnabled && {
-                  key: 'app-manager',
-                  title: formatMessage({ id: 'app.adminNav.appManager' }),
-                  path: '/admin/app-manager'
-                },
-                {
-                  key: 'task',
-                  title: formatMessage({ id: 'app.adminNav.task' }),
-                  path: '/admin/task'
-                },
-                {
-                  key: 'user',
-                  title: formatMessage({ id: 'app.adminNav.user' }),
-                  path: '/admin/user'
-                },
-                {
-                  key: 'file',
-                  title: formatMessage({ id: 'app.adminNav.file' }),
-                  path: '/admin/file'
-                },
-                {
-                  key: 'signature',
-                  title: formatMessage({ id: 'app.adminNav.signature' }),
-                  path: '/admin/signature'
-                },
-                {
-                  key: 'tenant',
-                  title: formatMessage({ id: 'app.adminNav.tenant' }),
-                  path: '/admin/tenant'
-                },
-                {
-                  key: 'oidc',
-                  title: formatMessage({ id: 'app.adminNav.oidc' }),
-                  path: '/admin/oidc'
-                },
-                {
-                  key: 'setting',
-                  title: formatMessage({ id: 'app.adminNav.setting' }),
-                  path: '/admin/setting'
-                }
-              ].filter(Boolean)
-            }}
-          />
-        }
-      >
-        <Route index element={<Navigate to={`${baseUrl}/admin/setting`} replace />} />
-        <Route path="file/*" element={<RemoteLoader key="file" module="components-file-manager:FileListPage" baseUrl={`${baseUrl}/admin/file`} />} />
-        <Route path="blog/*" element={<AdminBlog baseUrl={`${baseUrl}/admin`} />} />
-        <Route path="document/*" element={<AdminDocument baseUrl={`${baseUrl}/admin`} />} />
-        <Route path="dev-management/*" element={<AdminDevManagement baseUrl={`${baseUrl}/admin`} />} />
-        <Route path="remote-component/*" element={<AdminRemoteComponent baseUrl={`${baseUrl}/admin`} />} />
-        <Route path="npm-package/*" element={<AdminNpmPackage baseUrl={`${baseUrl}/admin`} />} />
-        {appManagerEnabled && <Route path="app-manager/*" element={<RemoteLoader key="app-manager" module="components-app-manager:Manager" baseUrl={`${baseUrl}/admin`} />} />}
-        <Route path="task/*" element={<RemoteLoader key="task" module="components-admin:Task" baseUrl={baseUrl + '/admin'} />} />
-        <Route path="signature" element={<RemoteLoader key="signature" module="components-admin:Signature" />} />
-        <Route path="tenant/*" element={<RemoteLoader key="tenant" module="components-admin:TenantAdmin" baseUrl={`${baseUrl}/admin`} />} />
-        <Route path="oidc/*" element={<RemoteLoader key="oidc" module="components-admin:OidcAdmin" baseUrl={`${baseUrl}/admin/oidc`} />} />
-        <Route path="setting/*" element={<RemoteLoader key="setting" module="developer-document:Setting" baseUrl={`${baseUrl}/admin/setting`} />} />
-        <Route path="*" element={<RemoteLoader key="admin" module="components-admin:Admin" baseUrl={baseUrl + '/admin'} />} />
-      </Route>
-    </Routes>
+    <AdminLayout
+      baseUrl={adminBaseUrl}
+      defaultTitle="Developer Document"
+      indexPath="setting"
+      mcpServerName="developer-document"
+      navigation={{
+        showIndex: false,
+        rightOptions: <RightOptions />,
+        list: [
+          {
+            key: 'npm-package',
+            title: formatMessage({ id: 'app.adminNav.npmPackage' }),
+            path: `${adminBaseUrl}/npm-package`
+          },
+          {
+            key: 'remote-component',
+            title: formatMessage({ id: 'app.adminNav.remoteComponent' }),
+            path: `${adminBaseUrl}/remote-component`
+          },
+          {
+            key: 'blog',
+            title: formatMessage({ id: 'app.adminNav.blog' }),
+            path: `${adminBaseUrl}/blog`
+          },
+          {
+            key: 'document',
+            title: formatMessage({ id: 'app.adminNav.document' }),
+            path: `${adminBaseUrl}/document`
+          },
+          {
+            key: 'dev-management',
+            title: formatMessage({ id: 'app.adminNav.devManagement' }),
+            path: `${adminBaseUrl}/dev-management`
+          },
+          {
+            key: 'task',
+            title: formatMessage({ id: 'app.adminNav.task' }),
+            path: `${adminBaseUrl}/task`
+          },
+          {
+            key: 'tenant',
+            title: formatMessage({ id: 'app.adminNav.tenant' }),
+            path: `${adminBaseUrl}/tenant`
+          },
+          {
+            key: 'setting',
+            title: formatMessage({ id: 'app.adminNav.setting' }),
+            path: `${adminBaseUrl}/setting`
+          }
+        ]
+      }}
+      list={[
+        { path: 'blog/*', element: <AdminBlog baseUrl={adminBaseUrl} /> },
+        { path: 'document/*', element: <AdminDocument baseUrl={adminBaseUrl} /> },
+        { path: 'dev-management/*', element: <AdminDevManagement baseUrl={adminBaseUrl} /> },
+        { path: 'remote-component/*', element: <AdminRemoteComponent baseUrl={adminBaseUrl} /> },
+        { path: 'npm-package/*', element: <AdminNpmPackage baseUrl={adminBaseUrl} /> },
+        { path: 'task/*', element: <RemoteLoader key="task" module="components-admin:Task" baseUrl={adminBaseUrl} /> },
+        { path: 'tenant/*', element: <RemoteLoader key="tenant" module="components-admin:TenantAdmin" baseUrl={adminBaseUrl} /> },
+        { path: 'setting/*', element: <RemoteLoader key="setting" module="developer-document:Setting" baseUrl={`${adminBaseUrl}/setting`} /> },
+        { path: 'file', element: <PlatformRedirect base={adminBaseUrl} segment="file" /> },
+        { path: 'file/*', element: <PlatformRedirect base={adminBaseUrl} segment="file" /> },
+        { path: 'signature', element: <PlatformRedirect base={adminBaseUrl} segment="signature" /> },
+        { path: 'signature/*', element: <PlatformRedirect base={adminBaseUrl} segment="signature" /> },
+        { path: 'oidc', element: <PlatformRedirect base={adminBaseUrl} segment="oidc" /> },
+        { path: 'oidc/*', element: <PlatformRedirect base={adminBaseUrl} segment="oidc" /> },
+        { path: 'app-manager', element: <PlatformRedirect base={adminBaseUrl} segment="app-manager" /> },
+        { path: 'app-manager/*', element: <PlatformRedirect base={adminBaseUrl} segment="app-manager" /> }
+      ]}
+    />
   );
 };
 
@@ -312,7 +294,7 @@ const AdminFooter = () => {
   );
 };
 
-const AppInner = withLocale(({ Layout, AfterUserLoginLayout, AfterAdminUserLoginLayout, OidcAuthenticate, oidc, appManagerEnabled }) => {
+const AppInner = withLocale(({ Layout, AfterUserLoginLayout, AdminLayout, OidcAuthenticate, oidc, appManagerEnabled }) => {
   const { formatMessage } = useIntl();
   const baseUrl = '';
 
@@ -407,7 +389,7 @@ const AppInner = withLocale(({ Layout, AfterUserLoginLayout, AfterAdminUserLogin
               path: 'admin/*',
               element: (
                 <OidcAuthenticate>
-                  <AdminApp AfterAdminUserLoginLayout={AfterAdminUserLoginLayout} baseUrl={baseUrl} formatMessage={formatMessage} appManagerEnabled={appManagerEnabled} />
+                  <AdminApp AdminLayout={AdminLayout} baseUrl={baseUrl} formatMessage={formatMessage} />
                 </OidcAuthenticate>
               )
             },
@@ -506,15 +488,15 @@ const AppInner = withLocale(({ Layout, AfterUserLoginLayout, AfterAdminUserLogin
 });
 
 const App = createWithRemoteLoader({
-  modules: ['components-core:Global', 'components-admin:Authenticate@Layout', 'components-admin:Authenticate@AfterUserLoginLayout', 'components-admin:Authenticate@AfterAdminUserLoginLayout', 'components-admin:Oidc@OidcAuthenticate']
+  modules: ['components-core:Global', 'components-admin:Authenticate@Layout', 'components-admin:Authenticate@AfterUserLoginLayout', 'components-admin:Admin@AdminLayout', 'components-admin:Oidc@OidcAuthenticate']
 })(({ remoteModules, globalPreset }) => {
-  const [Global, Layout, AfterUserLoginLayout, AfterAdminUserLoginLayout, OidcAuthenticate] = remoteModules;
+  const [Global, Layout, AfterUserLoginLayout, AdminLayout, OidcAuthenticate] = remoteModules;
   return (
     <Global preset={globalPreset} themeToken={globalPreset.themeToken}>
       <AppInner
         Layout={Layout}
         AfterUserLoginLayout={AfterUserLoginLayout}
-        AfterAdminUserLoginLayout={AfterAdminUserLoginLayout}
+        AdminLayout={AdminLayout}
         OidcAuthenticate={OidcAuthenticate}
         oidc={globalPreset.oidc}
         appManagerEnabled={Boolean(globalPreset.setting?.capabilities?.appManager)}

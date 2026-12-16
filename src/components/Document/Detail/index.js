@@ -1,7 +1,7 @@
 import { createWithRemoteLoader } from '@kne/remote-loader';
 import Fetch from '@kne/react-fetch';
 import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
-import { Button, Empty, Space, Typography } from 'antd';
+import { Button, Empty, Select, Space, Tag, Typography } from 'antd';
 import { ArrowLeftOutlined, LoginOutlined } from '@ant-design/icons';
 import { useCallback, useMemo } from 'react';
 import withLocale from '@root/withLocale';
@@ -30,7 +30,7 @@ const DocumentDetail = createWithRemoteLoader({
     const { apis, ajax } = usePreset();
     const locale = useGlobalValue('locale');
     const { formatMessage } = useIntl();
-    const [searchParams] = useSearchParams();
+    const [searchParams, setSearchParams] = useSearchParams();
     const location = useLocation();
     const navigate = useNavigate();
 
@@ -56,7 +56,12 @@ const DocumentDetail = createWithRemoteLoader({
     return (
       <Page name="document-detail">
         <Fetch
-          {...Object.assign({}, apis.document.detail, { params: { id: searchParams.get('id') } })}
+          {...Object.assign({}, apis.document.detail, {
+            params: {
+              id: searchParams.get('id'),
+              version: searchParams.get('version') || undefined
+            }
+          })}
           render={({ data }) => {
             if (!data) {
               return (
@@ -84,17 +89,44 @@ const DocumentDetail = createWithRemoteLoader({
               );
             }
 
+            const versions = data.status === 'published' ? data.versions || [] : [];
+            const setVersion = value => {
+              const next = new URLSearchParams(searchParams);
+              if (value) {
+                next.set('version', String(value));
+              } else {
+                next.delete('version');
+              }
+              setSearchParams(next);
+            };
+            const versionControl =
+              versions.length > 1 ? (
+                <Select
+                  className={styles.versionSelect}
+                  size="middle"
+                  value={data.version ? String(data.version) : undefined}
+                  options={versions.map(item => ({
+                    value: String(item.versionNo),
+                    label: formatMessage({ id: 'document.detail.versionOption' }, { version: item.versionNo })
+                  }))}
+                  onChange={setVersion}
+                />
+              ) : versions.length === 1 ? (
+                <Tag className={styles.versionTag}>{formatMessage({ id: 'document.detail.versionOption' }, { version: versions[0].versionNo })}</Tag>
+              ) : null;
+
             return (
               <DocumentDetailView
                 data={data}
                 headerExtra={
                   <Space>
+                    {versionControl}
                     <PrintButton title={data.name} theme="document" getSubtitle={() => getDocumentLocation(data.groups)} />
                     <ShareButton
                       type="document"
                       id={data.id}
-                      disabled={data.status !== 'published' || !data.isPublic}
-                      disabledReason={!data.isPublic ? formatMessage({ id: 'document.detail.privateCannotShare' }) : formatMessage({ id: 'document.detail.unpublishedCannotShare' })}
+                      disabled={data.status !== 'published' || !data.publishedIsPublic}
+                      disabledReason={data.status !== 'published' ? formatMessage({ id: 'document.detail.unpublishedCannotShare' }) : formatMessage({ id: 'document.detail.privateCannotShare' })}
                     />
                   </Space>
                 }
