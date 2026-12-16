@@ -9,6 +9,10 @@ export const getActionList =
   ({ formatMessage }) =>
   ({ data, onSuccess, ...rest }) => {
     const actionProps = { data, onSuccess, ...rest };
+    const latestVersion = Number(data?.latestVersionNo || data?.latestVersion || 0);
+    const hasUnpublishedChanges = Boolean(data?.hasUnpublishedChanges);
+    const republishSame = data?.status !== 'published' && latestVersion > 0 && !hasUnpublishedChanges;
+    const nextVersion = latestVersion + 1;
     return [
       {
         ...actionProps,
@@ -20,9 +24,9 @@ export const getActionList =
         buttonComponent: SetStatus,
         status: 'published',
         children: formatMessage({ id: 'adminDocument.actions.publish' }),
-        message: formatMessage({ id: 'adminDocument.actions.publishConfirm' }),
+        message: republishSame ? formatMessage({ id: 'adminDocument.actions.republishConfirm' }, { version: latestVersion }) : formatMessage({ id: 'adminDocument.actions.publishVersionConfirm' }, { version: nextVersion }),
         isDelete: false,
-        hidden: data?.status === 'published'
+        hidden: data?.status === 'published' && !hasUnpublishedChanges
       },
       {
         ...actionProps,

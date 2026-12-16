@@ -62,6 +62,7 @@ const DocumentList = createWithRemoteLoader({
         currentPage: current,
         perPage: pageSize,
         status: isLoggedIn ? 'published' : undefined,
+        reader: isLoggedIn ? true : undefined,
         createdUserId: createdUserId || undefined
       };
 

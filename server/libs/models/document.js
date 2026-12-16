@@ -29,6 +29,17 @@ module.exports = ({ DataTypes, options }) => {
       searchText: {
         type: DataTypes.TEXT,
         comment: '全文检索文本'
+      },
+      latestVersionNo: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+        comment: '当前线上版本号，未发布过为空'
+      },
+      hasUnpublishedChanges: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: false,
+        comment: '草稿与最新已发布快照是否不一致'
       }
     },
     associate: ({ document }) => {

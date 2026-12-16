@@ -54,6 +54,17 @@ const getColumns = ({ navigate, formatMessage }) => {
       }
     },
     {
+      name: 'latestVersionNo',
+      title: formatMessage({ id: 'adminDocument.getColumns.publishedVersion' }),
+      getValueOf: item => (item.latestVersionNo ? formatMessage({ id: 'document.detail.versionOption' }, { version: item.latestVersionNo }) : null)
+    },
+    {
+      name: 'hasUnpublishedChanges',
+      title: formatMessage({ id: 'adminDocument.getColumns.unpublishedChanges' }),
+      renderType: 'tag',
+      getValueOf: item => (item.hasUnpublishedChanges ? { type: 'warning', text: formatMessage({ id: 'adminDocument.tabDetail.unpublishedChanges' }) } : null)
+    },
+    {
       name: 'createdUser',
       title: formatMessage({ id: 'common.creator' }),
       getValueOf: item => item.createdUser?.email || null
