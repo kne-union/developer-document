@@ -112,12 +112,12 @@ describe('远程组件与 React 版本清单（配置契约）', () => {
     let match;
     while ((match = re.exec(src))) versions[match[1]] = match[2];
     assert.deepEqual(versions, {
-      'components-core': '0.7.6',
-      'components-iconfont': '0.3.0',
-      'components-file-manager': '0.1.13',
-      'components-admin': '1.1.148',
-      'components-thirdparty': '0.1.61',
-      'components-app-manager': '0.1.2'
+      'components-core': '0.7.17',
+      'components-iconfont': '0.3.3',
+      'components-file-manager': '0.1.16',
+      'components-admin': '1.1.175',
+      'components-thirdparty': '0.1.80',
+      'components-app-manager': '0.1.12'
     });
   });
 

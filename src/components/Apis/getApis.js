@@ -14,6 +14,16 @@ const getApis = options => {
         method: 'POST'
       }
     },
+    mcpKeys: {
+      create: {
+        url: `${prefix}/mcp-keys`,
+        method: 'POST'
+      },
+      list: {
+        url: `${prefix}/mcp-keys`,
+        method: 'GET'
+      }
+    },
     setting: {
       saveOrCreate: {
         url: `${prefix}/setting/saveOrCreate`,
